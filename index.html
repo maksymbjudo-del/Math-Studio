@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f7f5">
   <title>Math Studio</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=square-grid-1">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -59,7 +59,7 @@
         <div id="parabola-panel" class="hidden">
           <article class="card form-card"><label>КОЭФФИЦИЕНТЫ y = ax² + bx + c</label><div class="field-grid coefficients"><label>a<input id="coef-a" type="number" value="1" step="any"></label><label>b<input id="coef-b" type="number" value="-3" step="any"></label><label>c<input id="coef-c" type="number" value="2" step="any"></label></div><div class="field-grid"><label>От x <input id="p-x-min" type="number" value="-10" step="any"></label><label>До x <input id="p-x-max" type="number" value="10" step="any"></label></div><button class="primary full" id="plot-parabola">Построить параболу</button></article>
         </div>
-        <article class="card chart-card"><div class="chart-head"><strong id="chart-title">График функции</strong><div><button class="pill" id="zoom-out" aria-label="Уменьшить масштаб">−</button><button class="pill" id="zoom-in" aria-label="Увеличить масштаб">+</button><button class="pill" id="reset-chart">Сброс</button></div></div><canvas id="plot" aria-label="График функции"></canvas><p id="graph-error" class="error-message" role="status"></p></article>
+        <article class="card chart-card"><div class="chart-head"><strong id="chart-title">График функции</strong><div><button class="pill" id="zoom-out" aria-label="Уменьшить масштаб">−</button><button class="pill" id="zoom-in" aria-label="Увеличить масштаб">+</button><button class="pill" id="reset-chart">Сброс</button></div></div><canvas id="plot" aria-label="График функции"></canvas><p class="chart-hint">Перетаскивай поле графика пальцем или мышью · масштаб: + / −</p><p id="graph-error" class="error-message" role="status"></p></article>
         <article class="card report-card"><div class="section-label">АНАЛИЗ</div><pre id="graph-report">Введите формулу или коэффициенты и постройте график.</pre></article>
       </section>
 
@@ -72,6 +72,6 @@
     <footer>Math Studio <span>•</span> без регистрации и рекламы</footer>
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js"></script>
+  <script src="app.js?v=square-grid-1"></script>
 </body>
 </html>
