@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f7f5">
+  <title>Math Studio</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="brand">
+      <div class="brand-mark">∑</div>
+      <div><strong>MATH STUDIO</strong><span>Математика проще</span></div>
+      <span class="status">ГОТОВ К РАБОТЕ</span>
+    </header>
+
+    <nav class="tabs" aria-label="Разделы">
+      <button class="tab active" data-screen="calculator">Калькулятор</button>
+      <button class="tab" data-screen="graph">Графики</button>
+      <button class="tab" data-screen="equation">Уравнения</button>
+    </nav>
+
+    <main>
+      <section class="screen active" id="calculator">
+        <div class="heading"><span class="eyebrow">НАУЧНЫЙ КАЛЬКУЛЯТОР</span><h1>Калькулятор</h1><p>Вычисления выполняются прямо на устройстве.</p></div>
+        <article class="card display-card">
+          <label for="expression">ВЫРАЖЕНИЕ</label>
+          <input id="expression" type="text" inputmode="decimal" autocomplete="off" placeholder="Например: sin(30) + 5^2">
+          <div class="result-row"><span>РЕЗУЛЬТАТ</span><output id="result">—</output></div>
+        </article>
+        <div class="toolbar card">
+          <button class="pill accent" id="angle-toggle">DEG</button>
+          <span class="toolbar-label">ПАМЯТЬ</span><strong id="memory-value">0</strong>
+          <button class="pill" data-memory="clear">MC</button><button class="pill" data-memory="recall">MR</button><button class="pill" data-memory="add">M+</button><button class="pill" data-memory="subtract">M−</button>
+        </div>
+        <div class="section-label">ФУНКЦИИ</div>
+        <div class="function-keys" id="function-keys">
+          <button data-insert="sin(">sin</button><button data-insert="cos(">cos</button><button data-insert="tan(">tan</button><button data-insert="sqrt(">√</button><button data-insert="ln(">ln</button><button data-insert="log(">log</button><button data-insert="π">π</button><button data-insert="e">e</button><button data-insert="^2">x²</button><button data-insert="!">!</button>
+        </div>
+        <button class="text-button" id="more-functions">Все функции</button>
+        <div class="keypad" id="keypad">
+          <button class="key danger" data-action="clear">AC</button><button class="key danger" data-action="delete">⌫</button><button class="key" data-insert="(">(</button><button class="key" data-insert=")">)</button><button class="key operator" data-insert="÷">÷</button>
+          <button class="key" data-insert="7">7</button><button class="key" data-insert="8">8</button><button class="key" data-insert="9">9</button><button class="key operator" data-insert="×">×</button><button class="key operator" data-insert="%">%</button>
+          <button class="key" data-insert="4">4</button><button class="key" data-insert="5">5</button><button class="key" data-insert="6">6</button><button class="key operator" data-insert="−">−</button><button class="key operator" data-insert="sqrt(">√</button>
+          <button class="key" data-insert="1">1</button><button class="key" data-insert="2">2</button><button class="key" data-insert="3">3</button><button class="key operator" data-insert="+">+</button><button class="key operator" data-insert="^">^</button>
+          <button class="key" data-insert="0">0</button><button class="key" data-insert=".">.</button><button class="key" data-insert="π">π</button><button class="key" data-insert="Ans">Ans</button><button class="key equals" data-action="calculate">=</button>
+        </div>
+        <article class="card history-card"><div class="card-title"><strong>Последние действия</strong><button class="text-button" id="clear-history">Очистить</button></div><div id="history" class="history-list"><span class="muted">История появится после вычислений.</span></div></article>
+      </section>
+
+      <section class="screen" id="graph">
+        <div class="heading"><span class="eyebrow">ВИЗУАЛИЗАЦИЯ</span><h1>Графики</h1><p>Функции и квадратичные параболы.</p></div>
+        <div class="mode-switch"><button class="mode active" data-mode="function">Функция</button><button class="mode" data-mode="parabola">Парабола</button></div>
+        <div id="function-panel">
+          <article class="card form-card"><label for="formula">ФОРМУЛА f(x)</label><input id="formula" value="x^2" autocomplete="off" placeholder="Например: sin(x)"><div class="field-grid"><label>От x <input id="x-min" type="number" value="-10" step="any"></label><label>До x <input id="x-max" type="number" value="10" step="any"></label></div><div class="form-actions"><button class="pill" id="graph-angle">RAD</button><button class="primary" id="plot-function">Построить график</button></div><div class="examples"><button data-example="x^2">x²</button><button data-example="sin(x)">sin(x)</button><button data-example="1/x">1/x</button><button data-example="sqrt(x)">√x</button><button data-example="exp(x)">eˣ</button></div></article>
+        </div>
+        <div id="parabola-panel" class="hidden">
+          <article class="card form-card"><label>КОЭФФИЦИЕНТЫ y = ax² + bx + c</label><div class="field-grid coefficients"><label>a<input id="coef-a" type="number" value="1" step="any"></label><label>b<input id="coef-b" type="number" value="-3" step="any"></label><label>c<input id="coef-c" type="number" value="2" step="any"></label></div><div class="field-grid"><label>От x <input id="p-x-min" type="number" value="-10" step="any"></label><label>До x <input id="p-x-max" type="number" value="10" step="any"></label></div><button class="primary full" id="plot-parabola">Построить параболу</button></article>
+        </div>
+        <article class="card chart-card"><div class="chart-head"><strong id="chart-title">График функции</strong><div><button class="pill" id="zoom-out" aria-label="Уменьшить масштаб">−</button><button class="pill" id="zoom-in" aria-label="Увеличить масштаб">+</button><button class="pill" id="reset-chart">Сброс</button></div></div><canvas id="plot" aria-label="График функции"></canvas><p id="graph-error" class="error-message" role="status"></p></article>
+        <article class="card report-card"><div class="section-label">АНАЛИЗ</div><pre id="graph-report">Введите формулу или коэффициенты и постройте график.</pre></article>
+      </section>
+
+      <section class="screen" id="equation">
+        <div class="heading"><span class="eyebrow">КОРОТКОЕ РЕШЕНИЕ</span><h1>Квадратные уравнения</h1><p>Дискриминант и действительные корни.</p></div>
+        <article class="card form-card"><label>УРАВНЕНИЕ ax² + bx + c = 0</label><div class="field-grid coefficients"><label>a<input id="eq-a" type="number" value="1" step="any"></label><label>b<input id="eq-b" type="number" value="-3" step="any"></label><label>c<input id="eq-c" type="number" value="2" step="any"></label></div><div class="form-actions"><button class="primary" id="solve-equation">Решить уравнение</button><button class="pill" id="clear-equation">Очистить</button></div></article>
+        <article class="card solution-card"><div class="section-label">РЕШЕНИЕ</div><h2 id="solution-title">Введите коэффициенты и нажмите «Решить».</h2><pre id="solution-text"></pre></article>
+      </section>
+    </main>
+    <footer>Math Studio <span>•</span> без регистрации и рекламы</footer>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
