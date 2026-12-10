@@ -12,9 +12,9 @@
     if (p.button_text_color) root.style.setProperty("--paper", p.secondary_bg_color || "#fff");
   }
 
-  const state = {degrees:true, answer:0, memory:0, history:[], advanced:false, graphDegrees:false, mode:"function", range:[-10,10], lastGraph:null};
-  try { const saved = JSON.parse(localStorage.getItem("mathstudio-state") || "{}"); Object.assign(state, saved, {lastGraph:null}); } catch {}
-  const save = () => { try { localStorage.setItem("mathstudio-state", JSON.stringify({...state,lastGraph:null})); } catch {} };
+  const state = {degrees:true, answer:0, memory:0, history:[], advanced:false, graphDegrees:false, mode:"function", range:[-10,10], lastGraph:null, view:null};
+  try { const saved = JSON.parse(localStorage.getItem("mathstudio-state") || "{}"); Object.assign(state, saved, {lastGraph:null,view:null}); } catch {}
+  const save = () => { try { localStorage.setItem("mathstudio-state", JSON.stringify({...state,lastGraph:null,view:null})); } catch {} };
   const fmt = (value) => {
     if (!Number.isFinite(value)) return "—";
     if (Object.is(value,-0) || value===0) return "0";
@@ -78,16 +78,130 @@
   function renderHistory(){const box=$("history");box.replaceChildren();if(!state.history.length){const s=document.createElement("span");s.className="muted";s.textContent="История появится после вычислений.";box.append(s);return;}for(const h of state.history){const b=document.createElement("button");b.className="history-row";const x=document.createElement("span"),r=document.createElement("span");x.textContent=h.e;r.textContent=fmt(h.r);b.append(x,r);b.addEventListener("click",()=>{expression.value=h.e;expression.focus();});box.append(b);}}
   $("clear-history").addEventListener("click",()=>{state.history=[];renderHistory();save();});$("memory-value").textContent=fmt(state.memory);renderHistory();
 
-  document.querySelectorAll(".mode").forEach(b=>b.addEventListener("click",()=>{state.mode=b.dataset.mode;document.querySelectorAll(".mode").forEach(x=>x.classList.toggle("active",x===b));$("function-panel").classList.toggle("hidden",state.mode!=="function");$("parabola-panel").classList.toggle("hidden",state.mode!=="parabola");$("chart-title").textContent=state.mode==="function"?"График функции":"Квадратичная парабола";$("graph-report").textContent="Введите формулу или коэффициенты и постройте график.";drawGraph();}));
+  document.querySelectorAll(".mode").forEach(b=>b.addEventListener("click",()=>{state.mode=b.dataset.mode;state.view=null;document.querySelectorAll(".mode").forEach(x=>x.classList.toggle("active",x===b));$("function-panel").classList.toggle("hidden",state.mode!=="function");$("parabola-panel").classList.toggle("hidden",state.mode!=="parabola");$("chart-title").textContent=state.mode==="function"?"График функции":"Квадратичная парабола";$("graph-report").textContent="Введите формулу или коэффициенты и постройте график.";drawGraph();}));
   $("graph-angle").textContent=state.graphDegrees?"DEG":"RAD";$("graph-angle").addEventListener("click",()=>{$("graph-angle").textContent=state.graphDegrees?"RAD":"DEG";state.graphDegrees=!state.graphDegrees;});
   document.querySelectorAll("[data-example]").forEach(b=>b.addEventListener("click",()=>{$("formula").value=b.dataset.example;plotFunction();}));$("plot-function").addEventListener("click",plotFunction);$("plot-parabola").addEventListener("click",plotParabola);
   function readRange(prefix=""){const low=Number($(prefix+"x-min").value),high=Number($(prefix+"x-max").value);if(!Number.isFinite(low)||!Number.isFinite(high)||low>=high||high-low>1e6)throw Error("Задайте конечный диапазон x, где начало меньше конца (размах до 1 000 000).");return [low,high];}
-  function plotFunction(){try{const [low,high]=readRange();const formula=$("formula").value.trim();evaluate(formula,{degrees:state.graphDegrees,variables:{x:(low+high)/2}});state.range=[low,high];state.lastGraph={kind:"function",formula,low,high};$("graph-error").textContent="";$("graph-report").textContent=`f(x) = ${formula}\nДиапазон построения: [${fmt(low)}; ${fmt(high)}]`;drawGraph();}catch(e){$("graph-error").textContent=e.message;}}
+  function plotFunction(){try{const [low,high]=readRange();const formula=$("formula").value.trim();let validPoint=false,lastError;for(let i=0;i<=80;i++){const x=low+(high-low)*(i+.371)/81;try{evaluate(formula,{degrees:state.graphDegrees,variables:{x}});validPoint=true;break;}catch(error){lastError=error;}}if(!validPoint)throw lastError||Error("На этом диапазоне нет действительных значений.");state.range=[low,high];state.lastGraph={kind:"function",formula,low,high};state.view=null;$("graph-error").textContent="";$("graph-report").textContent=`f(x) = ${formula}\nДиапазон построения: [${fmt(low)}; ${fmt(high)}]`;drawGraph();}catch(e){$("graph-error").textContent=e.message;}}
   function quadratic(a,b,c){if(![a,b,c].every(Number.isFinite)||![a,b,c].every(x=>Math.abs(x)<=1e9))throw Error("Введите конечные коэффициенты от −1 000 000 000 до 1 000 000 000.");if(a===0)throw Error("Для квадратичной функции коэффициент a должен быть не равен нулю.");const d=b*b-4*a*c;if(!Number.isFinite(d))throw Error("Коэффициенты слишком велики.");const xv=-b/(2*a),yv=a*xv*xv+b*xv+c;if(!Number.isFinite(xv)||!Number.isFinite(yv))throw Error("Коэффициенты слишком велики для полного анализа.");return{d,xv,yv,roots:d>0?[(-b-Math.sqrt(d))/(2*a),(-b+Math.sqrt(d))/(2*a)]:d===0?[xv]:[]};}
-  function plotParabola(){try{const a=Number($("coef-a").value),b=Number($("coef-b").value),c=Number($("coef-c").value),[low,high]=readRange("p-");const q=quadratic(a,b,c);state.range=[low,high];state.lastGraph={kind:"parabola",a,b,c,low,high};$("graph-error").textContent="";$("graph-report").textContent=quadraticReport(a,b,c,q);drawGraph();}catch(e){$("graph-error").textContent=e.message;}}
+  function plotParabola(){try{const a=Number($("coef-a").value),b=Number($("coef-b").value),c=Number($("coef-c").value),[low,high]=readRange("p-");const q=quadratic(a,b,c);state.range=[low,high];state.lastGraph={kind:"parabola",a,b,c,low,high};state.view=null;$("graph-error").textContent="";$("graph-report").textContent=quadraticReport(a,b,c,q);drawGraph();}catch(e){$("graph-error").textContent=e.message;}}
   function quadraticReport(a,b,c,q){const {d,xv,yv,roots}=q;const lines=[`y = ${fmt(a)}x² + (${fmt(b)})x + (${fmt(c)})`,a>0?"Парабола направлена вверх.":"Парабола направлена вниз.",`Вершина: (${fmt(xv)}; ${fmt(yv)})`,`Дискриминант: D = ${fmt(d)}`,roots.length===2?`Корни: x₁ = ${fmt(roots[0])}, x₂ = ${fmt(roots[1])}`:roots.length===1?`Один корень: x = ${fmt(xv)}`:"Действительных корней нет.","Область определения: (−∞; +∞)",`Область значений: ${a>0?`[${fmt(yv)}; +∞)`:`(−∞; ${fmt(yv)}]`}`];if(d>0){const [l,r]=roots;lines.push(a>0?`y > 0 при x < ${fmt(l)} или x > ${fmt(r)}; y < 0 при ${fmt(l)} < x < ${fmt(r)}.`:`y < 0 при x < ${fmt(l)} или x > ${fmt(r)}; y > 0 при ${fmt(l)} < x < ${fmt(r)}.`);}else if(d===0)lines.push(a>0?`y ≥ 0 при всех x; y = 0 при x = ${fmt(xv)}.`:`y ≤ 0 при всех x; y = 0 при x = ${fmt(xv)}.`);else lines.push(a>0?"y > 0 при всех x.":"y < 0 при всех x.");lines.push(a>0?`Убывает до x = ${fmt(xv)}, затем возрастает. Минимум: ${fmt(yv)}.`:`Возрастает до x = ${fmt(xv)}, затем убывает. Максимум: ${fmt(yv)}.`);return lines.join("\n");}
-  function drawGraph(){const canvas=$("plot"),rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;const dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);const w=rect.width,h=rect.height;ctx.clearRect(0,0,w,h);const styles=getComputedStyle(document.documentElement),bg=styles.getPropertyValue("--bg").trim()||"#f4f7f5",grid=styles.getPropertyValue("--line").trim()||"#e3eae6",ink=styles.getPropertyValue("--muted").trim()||"#73817d",curve=styles.getPropertyValue("--coral").trim()||"#db775f";ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);const graph=state.lastGraph;if(!graph)return;const {low,high}=graph;let ys=[];const n=Math.max(180,Math.floor(w*1.2));for(let i=0;i<=n;i++){const x=low+(high-low)*i/n;try{let y=graph.kind==="function"?evaluate(graph.formula,{degrees:state.graphDegrees,variables:{x}}):graph.a*x*x+graph.b*x+graph.c;if(Number.isFinite(y)&&Math.abs(y)<1e7)ys.push([x,y]);else ys.push([x,NaN]);}catch{ys.push([x,NaN]);}}let finite=ys.filter(p=>Number.isFinite(p[1]));if(!finite.length){$("graph-error").textContent="На выбранном диапазоне нет конечных значений для графика.";return;}let ymin=Math.min(...finite.map(p=>p[1])),ymax=Math.max(...finite.map(p=>p[1]));if(graph.kind==="parabola"){const xv=-graph.b/(2*graph.a);if(xv>=low&&xv<=high){const yv=graph.a*xv*xv+graph.b*xv+graph.c;ymin=Math.min(ymin,yv);ymax=Math.max(ymax,yv);}}if(ymax-ymin<1e-9){ymin-=1;ymax+=1;}const pad=(ymax-ymin)*.12||1;ymin-=pad;ymax+=pad;const L=37,R=10,T=12,B=24,px=x=>L+(x-low)/(high-low)*(w-L-R),py=y=>T+(ymax-y)/(ymax-ymin)*(h-T-B);ctx.lineWidth=1;ctx.strokeStyle=grid;ctx.fillStyle=ink;ctx.font="10px system-ui";for(let i=0;i<=4;i++){const x=low+(high-low)*i/4,xx=px(x);ctx.beginPath();ctx.moveTo(xx,T);ctx.lineTo(xx,h-B);ctx.stroke();ctx.fillText(fmt(x),xx-11,h-6);const y=ymin+(ymax-ymin)*i/4,yy=py(y);ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(w-R,yy);ctx.stroke();ctx.fillText(fmt(y),2,yy+3);}ctx.strokeStyle=ink;ctx.lineWidth=1.4;if(low<=0&&high>=0){ctx.beginPath();ctx.moveTo(px(0),T);ctx.lineTo(px(0),h-B);ctx.stroke();}if(ymin<=0&&ymax>=0){ctx.beginPath();ctx.moveTo(L,py(0));ctx.lineTo(w-R,py(0));ctx.stroke();}ctx.strokeStyle=curve;ctx.lineWidth=2.5;ctx.beginPath();let started=false;for(const [x,y] of ys){if(!Number.isFinite(y)){started=false;continue;}if(!started){ctx.moveTo(px(x),py(y));started=true;}else ctx.lineTo(px(x),py(y));}ctx.stroke();}
-  $("zoom-in").addEventListener("click",()=>zoom(.7));$("zoom-out").addEventListener("click",()=>zoom(1.4));function zoom(f){const [l,h]=state.range,mid=(l+h)/2,half=(h-l)*f/2;state.range=[mid-half,mid+half];if(state.lastGraph){state.lastGraph.low=state.range[0];state.lastGraph.high=state.range[1];if(state.lastGraph.kind==="function"){$("x-min").value=fmt(state.range[0]);$("x-max").value=fmt(state.range[1]);}else{$("p-x-min").value=fmt(state.range[0]);$("p-x-max").value=fmt(state.range[1]);}drawGraph();}}$("reset-chart").addEventListener("click",()=>{state.range=[-10,10];if(state.mode==="function"){$("x-min").value=-10;$("x-max").value=10;plotFunction();}else{$("p-x-min").value=-10;$("p-x-max").value=10;plotParabola();}});window.addEventListener("resize",()=>requestAnimationFrame(drawGraph));
+  function graphValue(graph,x){
+    if(graph.kind==="function") return evaluate(graph.formula,{degrees:state.graphDegrees,variables:{x}});
+    return graph.a*x*x+graph.b*x+graph.c;
+  }
+  function niceStep(raw){
+    if(!Number.isFinite(raw)||raw<=0)return 1;
+    const power=Math.pow(10,Math.floor(Math.log10(raw)));
+    const fraction=raw/power;
+    return (fraction<=1?1:fraction<=2?2:fraction<=5?5:10)*power;
+  }
+  function syncViewInputs(){
+    if(!state.view||!state.lastGraph)return;
+    const rect=$("plot").getBoundingClientRect(),plotWidth=Math.max(1,rect.width-50);
+    const span=state.view.unitsPerPixel*plotWidth,low=state.view.centerX-span/2,high=state.view.centerX+span/2;
+    state.range=[low,high];state.lastGraph.low=low;state.lastGraph.high=high;
+    if(state.lastGraph.kind==="function"){
+      $("x-min").value=fmt(low);$("x-max").value=fmt(high);
+    }else{
+      $("p-x-min").value=fmt(low);$("p-x-max").value=fmt(high);
+    }
+  }
+  function drawGraph(){
+    const canvas=$("plot"),rect=canvas.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
+    const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+    const w=rect.width,h=rect.height,L=40,R=10,T=12,B=25;
+    const plotWidth=Math.max(1,w-L-R),plotHeight=Math.max(1,h-T-B);
+    ctx.clearRect(0,0,w,h);
+    const styles=getComputedStyle(document.documentElement);
+    const bg=styles.getPropertyValue("--bg").trim()||"#f4f7f5";
+    const grid=styles.getPropertyValue("--line").trim()||"#e3eae6";
+    const ink=styles.getPropertyValue("--muted").trim()||"#73817d";
+    const curve=styles.getPropertyValue("--coral").trim()||"#db775f";
+    ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+    const graph=state.lastGraph;if(!graph)return;
+    if(!state.view){
+      const low=graph.low,high=graph.high,centerX=(low+high)/2;
+      let centerY=NaN;
+      try{centerY=graphValue(graph,centerX);}catch{}
+      if(!Number.isFinite(centerY)){
+        const values=[];
+        for(let i=0;i<=80;i++){
+          const x=low+(high-low)*i/80;
+          try{const y=graphValue(graph,x);if(Number.isFinite(y)&&Math.abs(y)<1e7)values.push(y);}catch{}
+        }
+        values.sort((a,b)=>a-b);
+        centerY=values.length?values[Math.floor(values.length/2)]:0;
+      }
+      state.view={centerX,centerY,unitsPerPixel:(high-low)/plotWidth};
+    }
+    const scale=state.view.unitsPerPixel;
+    if(!Number.isFinite(scale)||scale<=0)return;
+    const xSpan=plotWidth*scale,ySpan=plotHeight*scale;
+    const xMin=state.view.centerX-xSpan/2,xMax=state.view.centerX+xSpan/2;
+    const yMin=state.view.centerY-ySpan/2,yMax=state.view.centerY+ySpan/2;
+    const px=x=>L+(x-xMin)/scale,py=y=>T+(yMax-y)/scale;
+    ctx.lineWidth=1;ctx.strokeStyle=grid;ctx.fillStyle=ink;ctx.font="10px system-ui";
+    const step=niceStep(scale*70);
+    for(let x=Math.ceil(xMin/step-1e-10)*step;x<=xMax+step*1e-10;x+=step){
+      const xx=px(x);ctx.beginPath();ctx.moveTo(xx,T);ctx.lineTo(xx,h-B);ctx.stroke();
+      ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillText(fmt(x),xx,h-5);
+    }
+    for(let y=Math.ceil(yMin/step-1e-10)*step;y<=yMax+step*1e-10;y+=step){
+      const yy=py(y);ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(w-R,yy);ctx.stroke();
+      ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillText(fmt(y),3,yy);
+    }
+    ctx.strokeStyle=ink;ctx.lineWidth=1.5;
+    if(xMin<=0&&xMax>=0){ctx.beginPath();ctx.moveTo(px(0),T);ctx.lineTo(px(0),h-B);ctx.stroke();}
+    if(yMin<=0&&yMax>=0){ctx.beginPath();ctx.moveTo(L,py(0));ctx.lineTo(w-R,py(0));ctx.stroke();}
+    ctx.save();ctx.beginPath();ctx.rect(L,T,plotWidth,plotHeight);ctx.clip();
+    ctx.strokeStyle=curve;ctx.lineWidth=2.5;ctx.beginPath();
+    let started=false;const count=Math.max(200,Math.floor(plotWidth*1.4));
+    for(let i=0;i<=count;i++){
+      const x=xMin+xSpan*i/count;let y;
+      try{y=graphValue(graph,x);}catch{y=NaN;}
+      if(!Number.isFinite(y)||Math.abs(y)>=1e7){started=false;continue;}
+      if(!started){ctx.moveTo(px(x),py(y));started=true;}else ctx.lineTo(px(x),py(y));
+    }
+    ctx.stroke();ctx.restore();
+    $("graph-error").textContent="";syncViewInputs();
+  }
+  $("zoom-in").addEventListener("click",()=>zoom(.7));
+  $("zoom-out").addEventListener("click",()=>zoom(1.4));
+  function zoom(f){
+    if(!state.view)return;
+    const next=state.view.unitsPerPixel*f;
+    if(!Number.isFinite(next)||next<1e-9||next>1e6)return;
+    state.view.unitsPerPixel=next;drawGraph();
+  }
+  const graphCanvas=$("plot");let drag=null;
+  graphCanvas.addEventListener("pointerdown",ev=>{
+    if(!state.lastGraph||ev.button!==0)return;
+    drag={id:ev.pointerId,x:ev.clientX,y:ev.clientY};
+    graphCanvas.classList.add("dragging");graphCanvas.setPointerCapture(ev.pointerId);ev.preventDefault();
+  });
+  graphCanvas.addEventListener("pointermove",ev=>{
+    if(!drag||drag.id!==ev.pointerId||!state.view)return;
+    const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;
+    state.view.centerX-=dx*state.view.unitsPerPixel;
+    state.view.centerY+=dy*state.view.unitsPerPixel;
+    drag.x=ev.clientX;drag.y=ev.clientY;drawGraph();ev.preventDefault();
+  });
+  const finishDrag=ev=>{
+    if(!drag||drag.id!==ev.pointerId)return;
+    drag=null;graphCanvas.classList.remove("dragging");
+  };
+  graphCanvas.addEventListener("pointerup",finishDrag);
+  graphCanvas.addEventListener("pointercancel",finishDrag);
+  $("reset-chart").addEventListener("click",()=>{
+    state.view=null;state.range=[-10,10];
+    if(state.mode==="function"){$("x-min").value=-10;$("x-max").value=10;plotFunction();}
+    else{$("p-x-min").value=-10;$("p-x-max").value=10;plotParabola();}
+  });
+  window.addEventListener("resize",()=>requestAnimationFrame(drawGraph));
   $("solve-equation").addEventListener("click",()=>{try{const a=Number($("eq-a").value),b=Number($("eq-b").value),c=Number($("eq-c").value);if(![a,b,c].every(Number.isFinite))throw Error("Введите конечные числа во все три поля.");if(a===0){$("solution-title").textContent="Это не квадратное уравнение";$("solution-text").textContent="Коэффициент a должен быть не равен нулю.";return;}const d=b*b-4*a*c;if(!Number.isFinite(d))throw Error("Коэффициенты слишком велики для вычисления.");let title,lines=[`D = b² − 4ac = ${fmt(d)}`];if(d>0){const roots=[(-b-Math.sqrt(d))/(2*a),(-b+Math.sqrt(d))/(2*a)].sort((x,y)=>x-y);title="Два действительных корня";lines.push(`x₁ = ${fmt(roots[0])}`,`x₂ = ${fmt(roots[1])}`);}else if(d===0){const x=-b/(2*a);title="Один корень (x₁ = x₂)";lines.push(`x₁ = ${fmt(x)}`,`x₂ = ${fmt(x)}`);}else{title="Действительных корней нет";lines.push("x₁ и x₂: действительных корней нет");}$("solution-title").textContent=title;$("solution-text").textContent=lines.join("\n");}catch(e){toast(e.message);}});$("clear-equation").addEventListener("click",()=>{$("eq-a").value="";$("eq-b").value="";$("eq-c").value="";$("solution-title").textContent="Введите коэффициенты и нажмите «Решить».";$("solution-text").textContent="";});
   document.querySelectorAll("[data-insert]").forEach(b=>{if(!b.closest("#keypad")&&!b.closest("#function-keys"))b.addEventListener("click",()=>insertAtCursor(expression,b.dataset.insert));});
 })();
